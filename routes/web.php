@@ -2,23 +2,27 @@
 
 declare(strict_types=1);
 
-use App\Controllers\AuthController;
-use App\Controllers\DashboardController;
-use App\Controllers\HomeController;
-use App\Controllers\PaymentController;
-use App\Controllers\ProductController;
+use App\Controllers\ApiController;
 
-$router->get('/', [HomeController::class, 'index']);
+$router->get('/api/health', [ApiController::class, 'health']);
 
-$router->post('/auth/signup', [AuthController::class, 'signup']);
-$router->post('/auth/login', [AuthController::class, 'login']);
-$router->post('/auth/logout', [AuthController::class, 'logout']);
+$router->post('/api/auth/signup', [ApiController::class, 'signup']);
+$router->post('/api/auth/login', [ApiController::class, 'login']);
+$router->post('/api/auth/logout', [ApiController::class, 'logout']);
 
-$router->get('/products', [ProductController::class, 'list']);
-$router->post('/products', [ProductController::class, 'create']);
+$router->get('/api/products', [ApiController::class, 'listProducts']);
+$router->get('/api/products/{id}', [ApiController::class, 'getProduct']);
+$router->post('/api/products', [ApiController::class, 'createProduct']);
+$router->put('/api/products/{id}', [ApiController::class, 'updateProduct']);
+$router->delete('/api/products/{id}', [ApiController::class, 'deleteProduct']);
+$router->post('/api/upload', [ApiController::class, 'upload']);
 
-$router->post('/payments/create-order', [PaymentController::class, 'createOrder']);
-$router->post('/payments/verify-signature', [PaymentController::class, 'verifySignature']);
+$router->get('/api/users', [ApiController::class, 'listUsers']);
+$router->get('/api/users/{id}', [ApiController::class, 'getUser']);
+$router->put('/api/users/{id}', [ApiController::class, 'updateUser']);
 
-$router->get('/dashboard/admin', [DashboardController::class, 'admin']);
-$router->get('/dashboard/user', [DashboardController::class, 'user']);
+$router->get('/api/orders', [ApiController::class, 'listOrders']);
+$router->post('/api/orders', [ApiController::class, 'createOrder']);
+
+$router->get('/api/stats', [ApiController::class, 'stats']);
+$router->get('/api/stats/bestsellers', [ApiController::class, 'bestSellers']);

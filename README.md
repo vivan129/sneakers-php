@@ -1,70 +1,71 @@
-# NO LOGO JUST VIBE - PHP Starter (Shared Hosting Ready)
+# NO LOGO JUST VIBE - React Frontend + PHP Backend
 
-This is a fresh PHP + MySQL backend starter to replace the Node.js stack for shared hosting.
+This repository now includes:
 
-## What's included
+- The same React frontend design you were using (`frontend/` source)
+- A PHP + MySQL API backend (`/api/*`) for shared hosting
+- SQL migrations + seed scripts
 
-- Pure PHP backend (`public/index.php` entrypoint)
-- `.env`-based configuration for secrets
-- Razorpay integration endpoints
-- Product system with:
-  - product types (`shoe`, `apparel`, `accessory`)
-  - description support
-  - size variants (`S`, `M`, `L`, etc.)
-  - image uploads (file uploads, not links)
-- Auth endpoints (`signup`, `login`, `logout`)
-- Admin/user dashboard API endpoints
-- SQL migration scripts + CLI migration runner
+## Project layout
 
-## Folder structure
-
-- `public/` web root for shared hosting
-- `app/` controllers/config/router
-- `database/migrations/` SQL files
+- `frontend/` React source (Vite + Tailwind)
+- `public/` deployable web root (built frontend + uploads + API entry)
+- `public/api/index.php` API entrypoint
+- `app/` PHP core + API controller
+- `database/migrations/` schema + seed SQL
 - `scripts/migrate.php` migration runner
 
-## 1) Setup
+## Shared hosting deploy (Apache)
 
-1. Copy `.env.example` to `.env`
-2. Fill DB and Razorpay secrets in `.env`
-3. Create MySQL database in your hosting panel
+1. Upload the whole project.
+2. Set your domain/document root to `public/`.
+3. Copy `.env.example` to `.env` and fill DB + Razorpay keys.
+4. Run migrations:
+   ```bash
+   php scripts/migrate.php
+   ```
 
-## 2) Run migrations
+`public/.htaccess` already handles:
+- SPA routes -> `index.html`
+- API routes -> `public/api/index.php`
 
-From project root:
+## React frontend notes
 
-```bash
-php scripts/migrate.php
-```
+- Frontend source is in `frontend/`
+- Current built frontend is already copied into `public/`.
+- To rebuild frontend later:
+  ```bash
+  cd frontend
+  npm install
+  npm run build
+  rsync -av --delete dist/ ../public/
+  ```
 
-This will create all tables and seed basic data.
+## API routes used by frontend
 
-## 3) Shared hosting deployment
+- `POST /api/auth/signup`
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `GET /api/products`
+- `GET /api/products/{id}`
+- `POST /api/products`
+- `PUT /api/products/{id}`
+- `DELETE /api/products/{id}`
+- `POST /api/upload`
+- `GET /api/users`
+- `GET /api/users/{id}`
+- `PUT /api/users/{id}`
+- `GET /api/orders`
+- `POST /api/orders`
+- `GET /api/stats`
+- `GET /api/stats/bestsellers`
 
-1. Upload project files.
-2. Set document root to the `public` folder.
-3. Ensure Apache rewrite is enabled (`public/.htaccess` already included).
-4. Ensure PHP extensions enabled: `pdo`, `pdo_mysql`, `curl`, `json`.
+## Sensitive values
 
-## 4) Key API routes
+Keep these only in `.env`:
 
-- `GET /` health route
-- `POST /auth/signup`
-- `POST /auth/login`
-- `POST /auth/logout`
-- `GET /products`
-- `POST /products` (admin session required)
-- `POST /payments/create-order`
-- `POST /payments/verify-signature`
-- `GET /dashboard/admin`
-- `GET /dashboard/user`
+- `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`
+- `APP_KEY`
 
-## Razorpay notes
-
-Keep these values only in `.env`:
-
-- `RAZORPAY_KEY_ID`
-- `RAZORPAY_KEY_SECRET`
-- `RAZORPAY_WEBHOOK_SECRET`
-
-Never commit `.env`.
+Do not commit `.env`.

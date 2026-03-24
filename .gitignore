@@ -1,5 +1,7 @@
 /vendor/
 .env
+/frontend/node_modules/
+/frontend/dist/
 /public/uploads/products/*
 !/public/uploads/products/.gitkeep
 /storage/logs/*.log
