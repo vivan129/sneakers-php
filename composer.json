@@ -1,0 +1,8 @@
+{
+  "name": "nljv/sneakers-php",
+  "description": "Shared hosting ready PHP backend for NO LOGO JUST VIBE",
+  "type": "project",
+  "require": {
+    "php": ">=8.1"
+  }
+}
