@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Core;
-
 declare(strict_types=1);
+
+namespace App\Core;
 
 class Http
 {

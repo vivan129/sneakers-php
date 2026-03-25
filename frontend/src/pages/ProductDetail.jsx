@@ -110,13 +110,13 @@ export default function ProductDetail() {
 
             {/* Price */}
             <div className="flex items-baseline gap-3 mb-8">
-              <span className="text-white font-black text-3xl">${product.price}</span>
+              <span className="text-white font-black text-3xl">₹{product.price}</span>
               {product.originalPrice && (
-                <span className="text-white/30 text-xl line-through">${product.originalPrice}</span>
+                <span className="text-white/30 text-xl line-through">₹{product.originalPrice}</span>
               )}
               {product.originalPrice && (
                 <span className="text-green-400 text-sm font-semibold">
-                  Save ${product.originalPrice - product.price}
+                  Save ₹{product.originalPrice - product.price}
                 </span>
               )}
             </div>

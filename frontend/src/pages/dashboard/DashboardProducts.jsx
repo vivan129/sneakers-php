@@ -355,7 +355,7 @@ export default function DashboardProducts() {
                   <td className="px-5 py-3.5 text-white/50 capitalize">{product.productType ?? 'shoes'}</td>
                   <td className="px-5 py-3.5 text-white/50">{product.brand}</td>
                   <td className="px-5 py-3.5 text-white/50">{product.category}</td>
-                  <td className="px-5 py-3.5 text-white font-semibold">${product.price}</td>
+                  <td className="px-5 py-3.5 text-white font-semibold">₹{product.price}</td>
                   <td className="px-5 py-3.5">
                     <button
                       onClick={() => toggleStock(product)}

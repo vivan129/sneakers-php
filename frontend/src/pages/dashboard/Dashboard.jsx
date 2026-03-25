@@ -122,7 +122,7 @@ export default function Dashboard() {
                     <p className="text-white text-xs font-semibold truncate">{product.name}</p>
                     <p className="text-white/30 text-[10px]">{product.sold > 0 ? `${product.sold} sold` : product.brand}</p>
                   </div>
-                  <span className="text-white text-xs font-bold flex-shrink-0">${product.price}</span>
+                  <span className="text-white text-xs font-bold flex-shrink-0">₹{product.price}</span>
                 </div>
               ))
             )}

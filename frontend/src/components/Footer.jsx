@@ -1,13 +1,31 @@
 import { Link } from 'react-router-dom'
 import { Instagram, Twitter, Youtube } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 
 const links = {
-  Shop: ['New Arrivals', 'Running', 'Lifestyle', 'Basketball', 'Sale'],
-  Info: ['About Us', 'Sizing Guide', 'Authenticity', 'Sustainability'],
-  Support: ['FAQ', 'Shipping & Returns', 'Track Order', 'Contact'],
+  Shop: [
+    { label: 'New Arrivals', to: '/products' },
+    { label: 'Running', to: '/products' },
+    { label: 'Lifestyle', to: '/products' },
+    { label: 'Basketball', to: '/products' },
+    { label: 'Sale', to: '/products' },
+  ],
+  Info: [
+    { label: 'About Us', to: '/about' },
+    { label: 'Sizing Guide', to: '/faq' },
+    { label: 'Authenticity', to: '/about' },
+    { label: 'Sustainability', to: '/about' },
+  ],
+  Support: [
+    { label: 'FAQ', to: '/faq' },
+    { label: 'Shipping & Returns', to: '/faq' },
+    { label: 'Track Order', to: '/profile' },
+    { label: 'Contact', to: '/contact' },
+  ],
 }
 
 export default function Footer() {
+  const { user } = useAuth()
   return (
     <footer className="dark-surface bg-[#080808] border-t border-white/5 shadow-[0_-8px_24px_rgba(0,0,0,0.04)]">
       <div className="max-w-7xl mx-auto px-6 pt-16 pb-10">
@@ -42,13 +60,13 @@ export default function Footer() {
             <div key={title}>
               <h4 className="text-white text-xs font-bold tracking-widest uppercase mb-5">{title}</h4>
               <ul className="space-y-3">
-                {items.map((item) => (
-                  <li key={item}>
+                {items.map(({ label, to }) => (
+                  <li key={label}>
                     <Link
-                      to="/products"
+                      to={to}
                       className="text-white/40 hover:text-white text-sm transition-colors"
                     >
-                      {item}
+                      {label}
                     </Link>
                   </li>
                 ))}
@@ -65,7 +83,9 @@ export default function Footer() {
           <div className="flex items-center gap-6">
             <Link to="/" className="text-white/25 hover:text-white/60 text-xs transition-colors">Privacy</Link>
             <Link to="/" className="text-white/25 hover:text-white/60 text-xs transition-colors">Terms</Link>
-            <Link to="/admin" className="text-white/25 hover:text-white/60 text-xs transition-colors">Admin</Link>
+            {user?.role === 'admin' && (
+              <Link to="/admin" className="text-white/25 hover:text-white/60 text-xs transition-colors">Admin</Link>
+            )}
           </div>
         </div>
       </div>

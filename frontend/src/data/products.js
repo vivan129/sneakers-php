@@ -98,10 +98,10 @@ export const products = [
 ]
 
 export const categories = [
-  { id: 1, name: 'Running', count: 24, image: '/uploads/stock-shoe-runner.jpg' },
-  { id: 2, name: 'Lifestyle', count: 38, image: '/uploads/stock-shoe-lifestyle.jpg' },
-  { id: 3, name: 'Hoodies', count: 14, image: '/uploads/stock-hoodie-black.jpg' },
-  { id: 4, name: 'Outerwear', count: 9, image: '/uploads/stock-jacket-shell.jpg' },
+  { id: 1, name: 'Running', count: 24, image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop' },
+  { id: 2, name: 'Lifestyle', count: 38, image: 'https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?w=600&auto=format&fit=crop' },
+  { id: 3, name: 'Hoodies', count: 14, image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&auto=format&fit=crop' },
+  { id: 4, name: 'Outerwear', count: 9, image: 'https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?w=600&auto=format&fit=crop' },
 ]
 
 export const stats = {

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Controllers;
-
 declare(strict_types=1);
+
+namespace App\Controllers;
 
 use App\Core\Http;
 
@@ -28,14 +28,14 @@ class ApiController
             return;
         }
 
-        $stmt = db()->prepare('INSERT INTO users (name, email, password_hash, role, is_active) VALUES (:name, :email, :password_hash, :role, :is_active)');
+        $stmt = db()->prepare('INSERT INTO users (name, email, password_hash, role, is_active, email_verified) VALUES (:name, :email, :password_hash, :role, :is_active, 0)');
         try {
             $stmt->execute([
-                'name' => $name,
-                'email' => $email,
+                'name'          => $name,
+                'email'         => $email,
                 'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-                'role' => 'user',
-                'is_active' => 1,
+                'role'          => 'user',
+                'is_active'     => 1,
             ]);
         } catch (\PDOException $e) {
             if ((int) $e->getCode() === 23000) {
@@ -47,6 +47,7 @@ class ApiController
 
         $id = (int) db()->lastInsertId();
         $user = $this->userPayload($id);
+        $user['email_verified'] = 0;
         $_SESSION['user_id'] = $id;
         $_SESSION['role'] = 'user';
         Http::rawJsonResponse($user, 201);
@@ -58,7 +59,7 @@ class ApiController
         $email = strtolower(trim((string) ($input['email'] ?? '')));
         $password = (string) ($input['password'] ?? '');
 
-        $stmt = db()->prepare('SELECT id, name, email, role, is_active, password_hash, created_at FROM users WHERE email = :email LIMIT 1');
+        $stmt = db()->prepare('SELECT id, name, email, role, is_active, email_verified, password_hash, created_at FROM users WHERE email = :email LIMIT 1');
         $stmt->execute(['email' => $email]);
         $user = $stmt->fetch();
 
@@ -76,12 +77,105 @@ class ApiController
         $_SESSION['role'] = (string) $user['role'];
 
         Http::rawJsonResponse([
-            'id' => (int) $user['id'],
-            'name' => (string) $user['name'],
-            'email' => (string) $user['email'],
-            'role' => (string) $user['role'],
-            'joined' => date('M Y', strtotime((string) $user['created_at'])),
+            'id'             => (int) $user['id'],
+            'name'           => (string) $user['name'],
+            'email'          => (string) $user['email'],
+            'role'           => (string) $user['role'],
+            'email_verified' => (int) ($user['email_verified'] ?? 1),
+            'joined'         => date('M Y', strtotime((string) $user['created_at'])),
         ]);
+    }
+
+    public function sendOtp(): void
+    {
+        $input = Http::input();
+        $email = strtolower(trim((string) ($input['email'] ?? '')));
+
+        $stmt = db()->prepare('SELECT id, name, email_verified FROM users WHERE email = :email LIMIT 1');
+        $stmt->execute(['email' => $email]);
+        $user = $stmt->fetch();
+
+        if (!$user) {
+            Http::jsonResponse(['error' => 'User not found'], 404);
+            return;
+        }
+
+        if ((int) ($user['email_verified'] ?? 0) === 1) {
+            Http::jsonResponse(['message' => 'already verified']);
+            return;
+        }
+
+        $otp     = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $expires = date('Y-m-d H:i:s', strtotime('+15 minutes'));
+
+        db()->prepare('UPDATE users SET otp = :otp, otp_expires = :expires WHERE email = :email')
+            ->execute(['otp' => $otp, 'expires' => $expires, 'email' => $email]);
+
+        $appName = (string) env('APP_NAME', 'NO LOGO JUST VIBE');
+        $fromEmail = (string) env('MAIL_FROM', 'noreply@nologojustvibe.in');
+        $name = (string) $user['name'];
+
+        $subject = "Your verification code — {$appName}";
+        $html = "<!DOCTYPE html><html><body style='margin:0;padding:0;background:#0a0a0a;font-family:sans-serif'>
+<table width='100%' cellpadding='0' cellspacing='0' style='background:#0a0a0a;padding:40px 20px'>
+<tr><td align='center'>
+<table width='480' cellpadding='0' cellspacing='0' style='background:#111111;border:1px solid rgba(255,255,255,0.08)'>
+<tr><td style='padding:40px 40px 0'>
+  <p style='color:#f5f5f5;font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;margin:0 0 24px'>NO LOGO JUST VIBE</p>
+  <h1 style='color:#f5f5f5;font-size:28px;font-weight:900;margin:0 0 12px;line-height:1.2'>Verify your email</h1>
+  <p style='color:rgba(245,245,245,0.5);font-size:15px;margin:0 0 32px'>Hi {$name}, enter this code to complete your registration. It expires in 15 minutes.</p>
+</td></tr>
+<tr><td style='padding:0 40px'>
+  <div style='background:#1a1a1a;border:1px solid rgba(255,255,255,0.08);padding:28px;text-align:center'>
+    <span style='color:#f5f5f5;font-size:42px;font-weight:900;letter-spacing:12px;font-family:monospace'>{$otp}</span>
+  </div>
+</td></tr>
+<tr><td style='padding:24px 40px 40px'>
+  <p style='color:rgba(245,245,245,0.3);font-size:12px;margin:0'>Didn't create an account? Ignore this email.</p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body></html>";
+
+        $headers  = "MIME-Version: 1.0\r\n";
+        $headers .= "Content-Type: text/html; charset=UTF-8\r\n";
+        $headers .= "From: {$appName} <{$fromEmail}>\r\n";
+
+        mail($email, $subject, $html, $headers);
+
+        Http::jsonResponse(['message' => 'OTP sent']);
+    }
+
+    public function verifyOtp(): void
+    {
+        $input = Http::input();
+        $email = strtolower(trim((string) ($input['email'] ?? '')));
+        $otp   = trim((string) ($input['otp'] ?? ''));
+
+        $stmt = db()->prepare('SELECT id, otp, otp_expires FROM users WHERE email = :email LIMIT 1');
+        $stmt->execute(['email' => $email]);
+        $user = $stmt->fetch();
+
+        if (!$user) {
+            Http::jsonResponse(['error' => 'User not found'], 404);
+            return;
+        }
+
+        if ((string) $user['otp'] !== $otp) {
+            Http::jsonResponse(['error' => 'Invalid code'], 400);
+            return;
+        }
+
+        if (strtotime((string) $user['otp_expires']) < time()) {
+            Http::jsonResponse(['error' => 'Code expired — request a new one'], 400);
+            return;
+        }
+
+        db()->prepare('UPDATE users SET email_verified = 1, otp = NULL, otp_expires = NULL WHERE id = :id')
+            ->execute(['id' => (int) $user['id']]);
+
+        Http::jsonResponse(['message' => 'verified']);
     }
 
     public function logout(): void
@@ -265,7 +359,7 @@ class ApiController
         }
 
         $name = bin2hex(random_bytes(10)) . '.' . $ext;
-        $dir = dirname(__DIR__, 2) . '/public/uploads/products';
+        $dir = dirname(__DIR__, 3) . '/uploads/products';
         if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
             Http::jsonResponse(['error' => 'Upload directory not available'], 500);
             return;
@@ -297,7 +391,7 @@ class ApiController
                 'name' => (string) $u['name'],
                 'email' => (string) $u['email'],
                 'orders' => (int) $u['orders_count'],
-                'total' => '$' . number_format((float) $u['total_spent'], 0),
+                'total' => '₹' . number_format((float) $u['total_spent'], 0),
                 'joined' => date('M d, Y', strtotime((string) $u['created_at'])),
                 'active' => (int) $u['is_active'] === 1,
             ];
@@ -331,7 +425,7 @@ class ApiController
             'email' => (string) $u['email'],
             'orders' => (int) $u['orders_count'],
             'totalNum' => (float) $u['total_spent'],
-            'total' => '$' . number_format((float) $u['total_spent'], 0),
+            'total' => '₹' . number_format((float) $u['total_spent'], 0),
             'joined' => date('M Y', strtotime((string) $u['created_at'])),
             'active' => (int) $u['is_active'] === 1,
         ]);
@@ -348,6 +442,44 @@ class ApiController
         $stmt->execute(['active' => $active, 'id' => $id]);
 
         $this->getUser(['id' => (string) $id]);
+    }
+
+    public function updateOrderStatus(array $params): void
+    {
+        $id     = trim((string) ($params['id'] ?? ''));
+        $input  = Http::input();
+        $status = trim((string) ($input['status'] ?? ''));
+        $allowed = ['Processing', 'Shipped', 'Delivered', 'Cancelled'];
+
+        if ($id === '' || !in_array($status, $allowed, true)) {
+            Http::jsonResponse(['error' => 'Invalid id or status'], 422);
+            return;
+        }
+
+        $stmt = db()->prepare('UPDATE orders SET status = :status WHERE id = :id');
+        $stmt->execute(['status' => $status, 'id' => $id]);
+
+        Http::jsonResponse(['ok' => true, 'status' => $status]);
+    }
+
+    public function bulkUpdateOrderStatus(): void
+    {
+        $input   = Http::input();
+        $ids     = is_array($input['ids'] ?? null) ? $input['ids'] : [];
+        $status  = trim((string) ($input['status'] ?? ''));
+        $allowed = ['Processing', 'Shipped', 'Delivered', 'Cancelled'];
+
+        if (count($ids) === 0 || !in_array($status, $allowed, true)) {
+            Http::jsonResponse(['error' => 'Invalid ids or status'], 422);
+            return;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $params = array_merge([$status], array_values($ids));
+        db()->prepare("UPDATE orders SET status = ? WHERE id IN ({$placeholders})")
+            ->execute($params);
+
+        Http::jsonResponse(['ok' => true, 'updated' => count($ids)]);
     }
 
     public function listOrders(): void
@@ -375,29 +507,101 @@ class ApiController
             return [
                 'id' => (string) $o['id'],
                 'customer' => (string) $o['customer'],
-                'product' => (string) $o['product_names'],
-                'amount' => '$' . number_format((float) $o['amount_num'], 0),
+                'product'   => (string) $o['product_names'],
+                'amount'    => '₹' . number_format((float) $o['amount_num'], 0),
                 'amountNum' => (float) $o['amount_num'],
-                'status' => (string) $o['status'],
-                'date' => date('M d, Y', strtotime((string) $o['created_at'])),
+                'status'    => (string) $o['status'],
+                'date'      => date('M d, Y', strtotime((string) $o['created_at'])),
+                'rawDate'   => (string) $o['created_at'],
             ];
         }, $stmt->fetchAll());
 
         Http::rawJsonResponse($orders);
     }
 
+    public function createRazorpayOrder(): void
+    {
+        $input    = Http::input();
+        $amountNum = (float) ($input['amountNum'] ?? 0);
+
+        if ($amountNum <= 0) {
+            Http::jsonResponse(['error' => 'Invalid amount'], 422);
+            return;
+        }
+
+        $keyId     = (string) env('RAZORPAY_KEY_ID', '');
+        $keySecret = (string) env('RAZORPAY_KEY_SECRET', '');
+
+        if ($keyId === '' || $keySecret === '') {
+            Http::jsonResponse(['error' => 'Razorpay not configured'], 500);
+            return;
+        }
+
+        // Amount in paise (INR × 100)
+        $paise = (int) round($amountNum * 100);
+
+        $payload = json_encode([
+            'amount'   => $paise,
+            'currency' => 'INR',
+            'receipt'  => 'rcpt_' . substr(bin2hex(random_bytes(4)), 0, 8),
+        ]);
+
+        $ch = curl_init('https://api.razorpay.com/v1/orders');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_USERPWD        => $keyId . ':' . $keySecret,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+            CURLOPT_TIMEOUT        => 10,
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($httpCode !== 200 || $response === false) {
+            Http::jsonResponse(['error' => 'Could not create Razorpay order'], 500);
+            return;
+        }
+
+        $data = json_decode((string) $response, true);
+        Http::rawJsonResponse([
+            'razorpay_order_id' => $data['id'],
+            'amount'            => $paise,
+            'currency'          => 'INR',
+            'key_id'            => $keyId,
+        ]);
+    }
+
     public function createOrder(): void
     {
-        $input = Http::input();
-        $userId = (int) ($input['userId'] ?? 0);
+        $input    = Http::input();
+        $userId   = (int) ($input['userId'] ?? 0);
         $customer = trim((string) ($input['customer'] ?? ''));
         $amountNum = (float) ($input['amountNum'] ?? 0);
-        $items = is_array($input['items'] ?? null) ? $input['items'] : [];
+        $items    = is_array($input['items'] ?? null) ? $input['items'] : [];
         $shipping = is_array($input['shipping'] ?? null) ? $input['shipping'] : [];
+
+        // Razorpay payment verification
+        $razorpayPaymentId = trim((string) ($input['razorpay_payment_id'] ?? ''));
+        $razorpayOrderId   = trim((string) ($input['razorpay_order_id'] ?? ''));
+        $razorpaySignature = trim((string) ($input['razorpay_signature'] ?? ''));
 
         if ($userId <= 0 || $customer === '' || $amountNum <= 0 || count($items) === 0) {
             Http::jsonResponse(['error' => 'Invalid order payload'], 422);
             return;
+        }
+
+        // Verify Razorpay signature if payment data is present
+        if ($razorpayPaymentId !== '' && $razorpayOrderId !== '') {
+            $keySecret = (string) env('RAZORPAY_KEY_SECRET', '');
+            if ($keySecret !== '') {
+                $expectedSig = hash_hmac('sha256', $razorpayOrderId . '|' . $razorpayPaymentId, $keySecret);
+                if (!hash_equals($expectedSig, $razorpaySignature)) {
+                    Http::jsonResponse(['error' => 'Payment verification failed'], 400);
+                    return;
+                }
+            }
         }
 
         $pdo = db();
@@ -407,26 +611,26 @@ class ApiController
             $stmt = $pdo->prepare('INSERT INTO orders (id, user_id, customer, amount_num, status, shipping_name, shipping_address, shipping_city, shipping_zip)
                 VALUES (:id, :user_id, :customer, :amount_num, :status, :shipping_name, :shipping_address, :shipping_city, :shipping_zip)');
             $stmt->execute([
-                'id' => $orderId,
-                'user_id' => $userId,
-                'customer' => $customer,
-                'amount_num' => $amountNum,
-                'status' => 'Processing',
-                'shipping_name' => (string) ($shipping['name'] ?? $customer),
+                'id'               => $orderId,
+                'user_id'          => $userId,
+                'customer'         => $customer,
+                'amount_num'       => $amountNum,
+                'status'           => 'Processing',
+                'shipping_name'    => (string) ($shipping['name'] ?? $customer),
                 'shipping_address' => (string) ($shipping['address'] ?? ''),
-                'shipping_city' => (string) ($shipping['city'] ?? ''),
-                'shipping_zip' => (string) ($shipping['zip'] ?? ''),
+                'shipping_city'    => (string) ($shipping['city'] ?? ''),
+                'shipping_zip'     => (string) ($shipping['zip'] ?? ''),
             ]);
 
             $itemStmt = $pdo->prepare('INSERT INTO order_items (order_id, product_id, name, price, qty, size_label)
                 VALUES (:order_id, :product_id, :name, :price, :qty, :size_label)');
             foreach ($items as $item) {
                 $itemStmt->execute([
-                    'order_id' => $orderId,
+                    'order_id'   => $orderId,
                     'product_id' => (int) ($item['productId'] ?? 0),
-                    'name' => (string) ($item['name'] ?? 'Product'),
-                    'price' => (float) ($item['price'] ?? 0),
-                    'qty' => (int) ($item['qty'] ?? 1),
+                    'name'       => (string) ($item['name'] ?? 'Product'),
+                    'price'      => (float) ($item['price'] ?? 0),
+                    'qty'        => (int) ($item['qty'] ?? 1),
                     'size_label' => (string) ($item['size'] ?? ''),
                 ]);
             }
@@ -447,7 +651,7 @@ class ApiController
         $revenue = (float) db()->query('SELECT COALESCE(SUM(amount_num),0) FROM orders')->fetchColumn();
 
         Http::rawJsonResponse([
-            'revenue' => '$' . number_format($revenue, 0),
+            'revenue' => '₹' . number_format($revenue, 0),
             'revenueThisWeek' => 'Live',
             'orders' => (string) $orders,
             'ordersChange' => 'Updated',
@@ -476,6 +680,55 @@ class ApiController
         ], $rows);
 
         Http::rawJsonResponse($mapped);
+    }
+
+    public function getPage(array $params): void
+    {
+        $slug = strtolower(preg_replace('/[^a-z0-9_-]/i', '', (string) ($params['slug'] ?? '')));
+        $stmt = db()->prepare('SELECT title, subtitle, body, extra FROM page_content WHERE page_slug = :slug LIMIT 1');
+        $stmt->execute(['slug' => $slug]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            Http::jsonResponse(['error' => 'Not Found'], 404);
+            return;
+        }
+        Http::rawJsonResponse([
+            'slug'     => $slug,
+            'title'    => (string) $row['title'],
+            'subtitle' => (string) $row['subtitle'],
+            'body'     => (string) $row['body'],
+            'extra'    => $row['extra'] ? json_decode((string) $row['extra'], true) : null,
+        ]);
+    }
+
+    public function updatePage(array $params): void
+    {
+        $slug = strtolower(preg_replace('/[^a-z0-9_-]/i', '', (string) ($params['slug'] ?? '')));
+        if ($slug === '') {
+            Http::jsonResponse(['error' => 'Invalid slug'], 422);
+            return;
+        }
+
+        $input = Http::input();
+        $title    = substr((string) ($input['title'] ?? ''), 0, 255);
+        $subtitle = substr((string) ($input['subtitle'] ?? ''), 0, 500);
+        $body     = substr((string) ($input['body'] ?? ''), 0, 10000);
+        $extra    = isset($input['extra']) ? json_encode($input['extra']) : null;
+
+        $stmt = db()->prepare(
+            'INSERT INTO page_content (page_slug, title, subtitle, body, extra)
+             VALUES (:slug, :title, :subtitle, :body, :extra)
+             ON DUPLICATE KEY UPDATE title = :title, subtitle = :subtitle, body = :body, extra = :extra'
+        );
+        $stmt->execute([
+            'slug'     => $slug,
+            'title'    => $title,
+            'subtitle' => $subtitle,
+            'body'     => $body,
+            'extra'    => $extra,
+        ]);
+
+        Http::jsonResponse(['ok' => true]);
     }
 
     private function upsertSizes(\PDO $pdo, int $productId, array $sizes, string $productType, float $price, string $slug): void

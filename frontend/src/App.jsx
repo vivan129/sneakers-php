@@ -9,11 +9,16 @@ import Signup from './pages/Signup'
 import Checkout from './pages/Checkout'
 import Profile from './pages/Profile'
 import OrderSuccess from './pages/OrderSuccess'
+import VerifyEmail from './pages/VerifyEmail'
+import About from './pages/About'
+import Contact from './pages/Contact'
+import FAQ from './pages/FAQ'
 import DashboardLayout from './layouts/DashboardLayout'
 import Dashboard from './pages/dashboard/Dashboard'
 import DashboardProducts from './pages/dashboard/DashboardProducts'
 import DashboardOrders from './pages/dashboard/DashboardOrders'
 import DashboardUsers from './pages/dashboard/DashboardUsers'
+import DashboardPages from './pages/dashboard/DashboardPages'
 
 export default function App() {
   return (
@@ -29,12 +34,17 @@ export default function App() {
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/order-success" element={<OrderSuccess />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/faq" element={<FAQ />} />
             <Route path="/admin" element={<DashboardLayout />}>
               <Route index element={<Navigate to="overview" replace />} />
               <Route path="overview" element={<Dashboard />} />
               <Route path="products" element={<DashboardProducts />} />
               <Route path="orders" element={<DashboardOrders />} />
               <Route path="users" element={<DashboardUsers />} />
+              <Route path="pages" element={<DashboardPages />} />
             </Route>
           </Routes>
         </BrowserRouter>

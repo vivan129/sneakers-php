@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Package, ShoppingCart, Users, ArrowLeft,
-  Menu, X, TrendingUp, LogOut
+  Menu, X, TrendingUp, LogOut, FileText
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
@@ -11,6 +11,7 @@ const navItems = [
   { to: '/admin/orders', icon: ShoppingCart, label: 'Orders' },
   { to: '/admin/products', icon: Package, label: 'Products' },
   { to: '/admin/users', icon: Users, label: 'Users' },
+  { to: '/admin/pages', icon: FileText, label: 'Pages' },
 ]
 
 export default function DashboardLayout() {
@@ -18,6 +19,14 @@ export default function DashboardLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const handleLogout = () => { logout(); navigate('/') }
+
+  useEffect(() => {
+    if (!user || user.role !== 'admin') {
+      navigate('/login?next=admin', { replace: true })
+    }
+  }, [user, navigate])
+
+  if (!user || user.role !== 'admin') return null
 
   return (
     <div className="dashboard-light min-h-screen bg-[#0a0a0a] flex">

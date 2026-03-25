@@ -14,7 +14,7 @@ export default function CartDrawer({ isOpen, onClose }) {
       />
 
       {/* Drawer */}
-      <div className={`fixed top-0 right-0 z-50 h-full w-full max-w-sm bg-[#0d0d0d] border-l border-white/5 flex flex-col transition-transform duration-300 ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+      <div className={`dark-surface fixed top-0 right-0 z-50 h-full w-full max-w-sm bg-[#0d0d0d] border-l border-white/5 flex flex-col transition-transform duration-300 ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-white/5">
           <div className="flex items-center gap-3">
@@ -60,7 +60,7 @@ export default function CartDrawer({ isOpen, onClose }) {
                         <Plus size={10} />
                       </button>
                     </div>
-                    <span className="text-white text-xs font-bold">${(item.price * item.qty).toFixed(0)}</span>
+                    <span className="text-white text-xs font-bold">₹{(item.price * item.qty).toFixed(0)}</span>
                   </div>
                 </div>
                 <button
@@ -79,7 +79,7 @@ export default function CartDrawer({ isOpen, onClose }) {
           <div className="border-t border-white/5 px-6 py-5 space-y-4">
             <div className="flex justify-between items-center">
               <span className="text-white/50 text-sm">Subtotal</span>
-              <span className="text-white font-black text-lg">${total.toFixed(0)}</span>
+              <span className="text-white font-black text-lg">₹{total.toFixed(0)}</span>
             </div>
             <p className="text-white/20 text-xs">Shipping calculated at checkout</p>
             <Link

@@ -6,3 +6,12 @@
 !/public/uploads/products/.gitkeep
 /storage/logs/*.log
 .DS_Store
+/deploy.zip
+/upload_package/
+# Build output — deploy via zip, not tracked in git
+/public_html/assets/
+/public_html/index.html
+/public_html/coin.png
+/public_html/hero.mp4
+# Never commit real .env
+/public_html/private/.env
