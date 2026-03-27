@@ -34,3 +34,6 @@ $router->get('/api/stats/bestsellers', [ApiController::class, 'bestSellers']);
 
 $router->get('/api/pages/{slug}', [ApiController::class, 'getPage']);
 $router->put('/api/pages/{slug}', [ApiController::class, 'updatePage']);
+
+$router->get('/api/settings', [ApiController::class, 'getSettings']);
+$router->post('/api/settings', [ApiController::class, 'updateSettings']);

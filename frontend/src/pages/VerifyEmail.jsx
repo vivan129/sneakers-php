@@ -110,10 +110,10 @@ export default function VerifyEmail() {
   }
 
   return (
-    <div className="min-h-screen bg-[#080808] flex flex-col">
+    <div className="dark-surface min-h-screen bg-[#080808] flex flex-col">
       {/* Top bar */}
       <div className="px-6 py-5 border-b border-white/5">
-        <span className="text-white font-black text-sm tracking-tight">NO LOGO JUST VIBE</span>
+        <img src="/logo.svg" alt="NO LOGO JUST VIBE" className="h-7 w-auto invert" />
       </div>
 
       <div className="flex-1 flex items-center justify-center px-6 py-12">

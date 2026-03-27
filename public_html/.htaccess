@@ -1,14 +1,91 @@
 RewriteEngine On
 RewriteBase /
 
-# Serve real files and directories directly
+# ─── Serve real files and directories directly ───────────────────────────────
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
-# Send API requests to PHP bootstrap
+# ─── API requests → PHP bootstrap ────────────────────────────────────────────
 RewriteRule ^api/?$ api/index.php [QSA,L]
 RewriteRule ^api/(.*)$ api/index.php [QSA,L]
 
-# SPA fallback for React Router
+# ─── SPA fallback for React Router ───────────────────────────────────────────
 RewriteRule ^ index.html [L]
+
+# ─── GZIP / Deflate compression ──────────────────────────────────────────────
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html
+  AddOutputFilterByType DEFLATE text/plain
+  AddOutputFilterByType DEFLATE text/css
+  AddOutputFilterByType DEFLATE text/javascript
+  AddOutputFilterByType DEFLATE application/javascript
+  AddOutputFilterByType DEFLATE application/x-javascript
+  AddOutputFilterByType DEFLATE application/json
+  AddOutputFilterByType DEFLATE application/xml
+  AddOutputFilterByType DEFLATE image/svg+xml
+  AddOutputFilterByType DEFLATE font/woff2
+  AddOutputFilterByType DEFLATE font/woff
+</IfModule>
+
+# ─── Browser caching ─────────────────────────────────────────────────────────
+<IfModule mod_expires.c>
+  ExpiresActive On
+
+  # Vite-hashed JS/CSS bundles — safe to cache forever (hash changes on rebuild)
+  <FilesMatch "\.(js|css)$">
+    ExpiresDefault "access plus 1 year"
+  </FilesMatch>
+
+  # Images & video
+  <FilesMatch "\.(png|jpg|jpeg|gif|webp|avif|svg|ico|mp4|webm)$">
+    ExpiresDefault "access plus 1 month"
+  </FilesMatch>
+
+  # Fonts
+  <FilesMatch "\.(woff|woff2|ttf|otf|eot)$">
+    ExpiresDefault "access plus 1 year"
+  </FilesMatch>
+
+  # HTML — short cache so deploys go live quickly
+  <FilesMatch "\.html$">
+    ExpiresDefault "access plus 5 minutes"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Vite-hashed assets — immutable
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Images & video
+  <FilesMatch "\.(png|jpg|jpeg|gif|webp|avif|svg|ico|mp4|webm)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+
+  # Fonts
+  <FilesMatch "\.(woff|woff2|ttf|otf|eot)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # HTML
+  <FilesMatch "\.html$">
+    Header set Cache-Control "public, max-age=300, must-revalidate"
+  </FilesMatch>
+
+  # Security headers
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set X-XSS-Protection "1; mode=block"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Keep connections alive (reduces TCP handshake overhead on shared hosting)
+  Header set Connection keep-alive
+</IfModule>
+
+# ─── Disable ETags (Let Cache-Control handle freshness) ─────────────────────
+<IfModule mod_headers.c>
+  Header unset ETag
+</IfModule>
+FileETag None

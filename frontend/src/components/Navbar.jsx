@@ -56,9 +56,11 @@ export default function Navbar() {
 
   useEffect(() => { setMenuOpen(false) }, [location])
 
-  useEffect(() => {
+  // Defer product fetch until user opens search — saves one network round-trip on every page load
+  const loadProducts = () => {
+    if (products.length > 0) return
     fetch(apiUrl('/api/products')).then((r) => r.json()).then(setProducts).catch(() => setProducts([]))
-  }, [])
+  }
 
   if (location.pathname.startsWith('/admin')) return null
 
@@ -68,14 +70,13 @@ export default function Navbar() {
 
       <header className={`fixed top-0 left-0 right-0 z-30 transition-all duration-300 ${headerSolid ? 'bg-black/95 backdrop-blur-sm border-b border-white/5 shadow-[0_8px_30px_rgba(0,0,0,0.08)]' : 'bg-transparent dark-surface dark-surface--transparent'}`}>
         <nav className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16 md:h-20">
-          {/* Brand text only */}
-          <Link to="/" className="group leading-none">
-            <span className="block text-white font-black text-2xl tracking-tight group-hover:text-accent transition-colors">
-              NO LOGO JUST VIBE
-            </span>
-            <p className="text-[10px] md:text-xs text-white/50 mt-1 transition-colors group-hover:text-white/70">
-              You don&apos;t wear a product. You wear a legacy
-            </p>
+          {/* Logo */}
+          <Link to="/" className="flex items-center">
+            <img
+              src="/logo.svg"
+              alt="NO LOGO JUST VIBE"
+              className={`h-8 w-auto transition-all duration-300 ${headerSolid ? '' : 'invert'}`}
+            />
           </Link>
 
           {/* Desktop nav */}
@@ -101,7 +102,7 @@ export default function Navbar() {
               <input
                 type="text"
                 value={searchTerm}
-                onFocus={() => setSearchOpen(true)}
+                onFocus={() => { loadProducts(); setSearchOpen(true) }}
                 onBlur={() => setTimeout(() => setSearchOpen(false), 120)}
                 onChange={(e) => { setSearchTerm(e.target.value); setSearchOpen(true); setActiveIndex(-1) }}
                 onKeyDown={(e) => {
@@ -164,7 +165,7 @@ export default function Navbar() {
           {/* Actions */}
           <div className="flex items-center gap-4">
             {/* Auth */}
-            {user ? (
+            {user?.email_verified ? (
               <div className="hidden md:flex items-center gap-3">
                 <Link to="/profile" className="text-white/60 hover:text-white text-sm font-medium transition-colors">
                   {user.name.split(' ')[0]}
@@ -181,7 +182,7 @@ export default function Navbar() {
             )}
 
             {/* Profile icon (shown only when NOT logged in, since logged-in users already see their name) */}
-            {!user && (
+            {!user?.email_verified && (
               <Link to="/login" className="hidden md:flex text-white/25 hover:text-white/60 transition-colors" title="Sign in">
                 <User size={15} />
               </Link>
@@ -212,6 +213,7 @@ export default function Navbar() {
               <input
                 type="text"
                 value={searchTerm}
+                onFocus={loadProducts}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search sneakers..."
                 className="w-full bg-[#0f0f0f] border border-white/10 text-white/90 placeholder-white/40 py-2 pl-9 pr-3 text-sm outline-none focus:border-white/30 transition-colors"
@@ -239,7 +241,7 @@ export default function Navbar() {
                 <Link to={link.to} className="text-white/70 hover:text-white text-base font-medium transition-colors block py-1">{link.label}</Link>
               </li>
             ))}
-            {user ? (
+            {user?.email_verified ? (
               <>
                 <li><Link to="/profile" className="text-white/70 hover:text-white text-base font-medium transition-colors block py-1">My Profile</Link></li>
                 <li><button onClick={handleLogout} className="text-white/50 hover:text-white text-base font-medium transition-colors block py-1 text-left">Sign Out</button></li>

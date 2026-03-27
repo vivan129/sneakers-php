@@ -93,17 +93,31 @@ class ApiController
 
     public function listProducts(): void
     {
+        // Single query for all products
         $stmt = db()->query('SELECT id, name, brand, price, original_price, image, category, badge, in_stock, description, product_type, featured FROM products WHERE status = "active" ORDER BY created_at DESC');
         $rows = $stmt->fetchAll();
 
-        $variantStmt = db()->prepare('SELECT size_label FROM product_variants WHERE product_id = :product_id ORDER BY id');
+        if (empty($rows)) {
+            Http::rawJsonResponse([]);
+            return;
+        }
 
-        $products = array_map(function (array $row) use ($variantStmt) {
-            $variantStmt->execute(['product_id' => (int) $row['id']]);
-            $sizes = array_map(static fn ($r) => is_numeric($r['size_label']) ? (float) $r['size_label'] : $r['size_label'], $variantStmt->fetchAll());
+        // Single query for ALL variants (avoids N+1: one query per product)
+        $ids = implode(',', array_map(static fn ($r) => (int) $r['id'], $rows));
+        $varStmt = db()->query("SELECT product_id, size_label FROM product_variants WHERE product_id IN ($ids) ORDER BY product_id, id");
+        $variantsByProduct = [];
+        foreach ($varStmt->fetchAll() as $v) {
+            $pid = (int) $v['product_id'];
+            $variantsByProduct[$pid][] = is_numeric($v['size_label']) ? (float) $v['size_label'] : $v['size_label'];
+        }
+
+        $products = array_map(function (array $row) use ($variantsByProduct) {
+            $sizes = $variantsByProduct[(int) $row['id']] ?? [];
             return $this->mapProduct($row, $sizes);
         }, $rows);
 
+        // Cache public product list for 5 minutes
+        header('Cache-Control: public, max-age=300, stale-while-revalidate=60');
         Http::rawJsonResponse($products);
     }
 
@@ -123,6 +137,7 @@ class ApiController
         $variantStmt->execute(['product_id' => $id]);
         $sizes = array_map(static fn ($r) => is_numeric($r['size_label']) ? (float) $r['size_label'] : $r['size_label'], $variantStmt->fetchAll());
 
+        header('Cache-Control: public, max-age=600, stale-while-revalidate=60');
         Http::rawJsonResponse($this->mapProduct($row, $sizes));
     }
 
@@ -478,6 +493,38 @@ class ApiController
         Http::rawJsonResponse($mapped);
     }
 
+    public function getSettings(): void
+    {
+        $this->requireAdminStrict();
+        $keys = ['razorpay_key_id', 'razorpay_key_secret'];
+        $result = [];
+        foreach ($keys as $k) {
+            $stmt = db()->prepare('SELECT `key` FROM app_settings WHERE `key` = :key LIMIT 1');
+            $stmt->execute(['key' => $k]);
+            $result[$k . '_set'] = (bool) $stmt->fetch();
+        }
+        Http::jsonResponse($result);
+    }
+
+    public function updateSettings(): void
+    {
+        $this->requireAdminStrict();
+        $input = Http::input();
+        $allowed = ['razorpay_key_id', 'razorpay_key_secret'];
+        foreach ($allowed as $k) {
+            $val = trim((string) ($input[$k] ?? ''));
+            if ($val === '') {
+                continue;
+            }
+            $stmt = db()->prepare(
+                'INSERT INTO app_settings (`key`, `value`) VALUES (:key, :value)
+                 ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), updated_at = NOW()'
+            );
+            $stmt->execute(['key' => $k, 'value' => $val]);
+        }
+        Http::jsonResponse(['message' => 'saved']);
+    }
+
     private function upsertSizes(\PDO $pdo, int $productId, array $sizes, string $productType, float $price, string $slug): void
     {
         if (count($sizes) === 0) {
@@ -534,6 +581,14 @@ class ApiController
             'role' => (string) $u['role'],
             'joined' => date('M Y', strtotime((string) $u['created_at'])),
         ];
+    }
+
+    private function requireAdminStrict(): void
+    {
+        if (($_SESSION['role'] ?? '') !== 'admin') {
+            Http::jsonResponse(['error' => 'admin access required'], 403);
+            exit;
+        }
     }
 
     private function requireAdminOrBypass(): void

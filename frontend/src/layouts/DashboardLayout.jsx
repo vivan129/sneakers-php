@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Package, ShoppingCart, Users, ArrowLeft,
-  Menu, X, TrendingUp, LogOut, FileText
+  Menu, X, TrendingUp, LogOut, FileText, Settings
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
@@ -12,6 +12,7 @@ const navItems = [
   { to: '/admin/products', icon: Package, label: 'Products' },
   { to: '/admin/users', icon: Users, label: 'Users' },
   { to: '/admin/pages', icon: FileText, label: 'Pages' },
+  { to: '/admin/settings', icon: Settings, label: 'Settings' },
 ]
 
 export default function DashboardLayout() {
@@ -39,7 +40,7 @@ export default function DashboardLayout() {
         {/* Brand text only */}
         <div className="h-16 flex items-center justify-between px-5 border-b border-white/5">
           <div>
-            <span className="text-white font-bold text-sm tracking-tight">NO LOGO JUST VIBE</span>
+            <img src="/logo.svg" alt="NO LOGO JUST VIBE" className="h-6 w-auto invert" />
           </div>
           <button className="md:hidden text-white/40 hover:text-white" onClick={() => setSidebarOpen(false)}>
             <X size={18} />

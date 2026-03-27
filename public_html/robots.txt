@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /verify-email
+Disallow: /checkout
+Disallow: /profile
+Disallow: /order-success
