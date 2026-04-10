@@ -29,7 +29,7 @@ PHP web application repository.
 - `tests/`
 
 ## Getting Started
-1. Install dependencies: 
+1. Install dependencies: `composer install`
 2. Configure environment variables.
 3. Start local PHP server.
 

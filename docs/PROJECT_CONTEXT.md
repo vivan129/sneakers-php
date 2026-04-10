@@ -1,7 +1,7 @@
 # Project Context
 
 - Detected type: php-web
-- File count: 90
+- File count: 91
 - Generated on: 2026-04-10
 
 ## Key Files
